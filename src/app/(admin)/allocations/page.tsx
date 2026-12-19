@@ -26,7 +26,7 @@ export default async function AllocationsPage() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("allocations")
-    .select("id,display_id,version,status,total_students,total_rooms_used,created_at,is_current,examination:examinations!inner(id,name,display_id,examination_type,academic_year,term)")
+    .select("id,display_id,version,status,total_students,total_rooms_used,created_at,is_current,examination:examinations!allocations_examination_id_fkey(id,name,display_id,examination_type,academic_year,term)")
     .order("created_at", { ascending: false });
 
   const allocations = (data ?? []) as unknown as AllocationRecord[];

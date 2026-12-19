@@ -19,7 +19,7 @@ export default async function AllocationDetailsPage({
   ] = await Promise.all([
     supabase
       .from("allocations")
-      .select("*,examination:examinations!inner(id,name,display_id,examination_type,academic_year,term)")
+      .select("*,examination:examinations!allocations_examination_id_fkey(id,name,display_id,examination_type,academic_year,term)")
       .eq("id", id)
       .single(),
     supabase
