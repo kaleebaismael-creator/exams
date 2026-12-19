@@ -1,4 +1,8 @@
 import Link from "next/link";
+import {
+  AllocationLocationSearch,
+  type AllocationLocationRecord,
+} from "@/components/allocation-location-search";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +34,46 @@ export default async function AllocationsPage() {
     .order("created_at", { ascending: false });
 
   const allocations = (data ?? []) as unknown as AllocationRecord[];
+  const allocationIds = allocations.map((allocation) => allocation.id);
+  const { data: assignmentRows } = allocationIds.length
+    ? await supabase
+        .from("allocation_assignments")
+        .select("allocation_id,student_snapshot,student:students(id,full_name,first_name,last_name,student_id),room:examination_rooms(id,name)")
+        .in("allocation_id", allocationIds)
+    : { data: [] };
+
+  const allocationById = new Map(allocations.map((allocation) => [allocation.id, allocation]));
+  const locations = (assignmentRows ?? []).map((row): AllocationLocationRecord => {
+    const relation = row.student as unknown;
+    const student = (Array.isArray(relation) ? relation[0] : relation) as
+      | { full_name: string; first_name: string | null; last_name: string | null; student_id: string | null }
+      | null;
+    const roomRelation = row.room as unknown;
+    const room = (Array.isArray(roomRelation) ? roomRelation[0] : roomRelation) as
+      | { name: string }
+      | null;
+    const snapshot = (row.student_snapshot ?? {}) as Record<string, unknown>;
+    const allocation = allocationById.get(String(row.allocation_id));
+    const exam = allocation?.examination ?? null;
+    const seniorLevel = snapshot.senior_level ? String(snapshot.senior_level) : "";
+    const classLabel = snapshot.class_name ? String(snapshot.class_name) : "";
+    return {
+      allocationId: String(row.allocation_id),
+      studentName: student?.full_name
+        ?? String(snapshot.full_name ?? [student?.first_name ?? snapshot.first_name, student?.last_name ?? snapshot.last_name].filter(Boolean).join(" "))
+        ?? "Student unavailable",
+      studentId: student?.student_id ?? (snapshot.student_id ? String(snapshot.student_id) : ""),
+      className: seniorLevel && classLabel ? `${seniorLevel} · ${classLabel}` : classLabel || seniorLevel,
+      roomName: room?.name ?? String(snapshot.room_name ?? "Room unavailable"),
+      allocationDisplayId: allocation?.display_id ?? "Allocation unavailable",
+      allocationVersion: allocation?.version ?? 0,
+      isCurrent: allocation?.is_current ?? false,
+      examinationName: exam?.name ?? "Examination unavailable",
+      examinationDisplayId: exam?.display_id ?? "—",
+      academicYear: exam?.academic_year ?? "—",
+      term: exam?.term ?? "—",
+    };
+  });
   const groups = new Map<string, AllocationRecord[]>();
   for (const allocation of allocations) {
     const exam = allocation.examination;
@@ -43,6 +87,7 @@ export default async function AllocationsPage() {
         <h1 className="text-2xl font-bold text-[#102a43]">Allocations</h1>
         <p className="mt-1 text-sm text-[#627d98]">Browse allocation versions grouped by academic year and term. Each is linked to its examination.</p>
       </div>
+      <AllocationLocationSearch locations={locations} />
       {error ? (
         <p role="alert" className="mt-6 rounded-md border border-[#efb4b4] bg-[#fff5f5] px-4 py-3 text-sm text-[#9b2c2c]">Could not load allocations: {error.message}</p>
       ) : groups.size ? (
