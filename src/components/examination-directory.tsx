@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 
 export interface TermOption {
   id: string;
@@ -104,6 +104,24 @@ export function ExaminationDirectory({
     setActiveAcademicYear(yearsBody.activeAcademicYear);
   }
 
+  async function deleteExamination(exam: ExaminationRecord) {
+    if (!window.confirm(`Delete ${exam.name}? This action cannot be undone. Examinations with allocations or schedules cannot be deleted.`)) return;
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/examinations/${exam.id}`, { method: "DELETE" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Could not delete examination");
+      setMessage(`${exam.name} deleted.`);
+      await reload();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete examination");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function createExamination() {
     if (!selectedTerm) return;
     setLoading(true);
@@ -159,6 +177,7 @@ export function ExaminationDirectory({
       </div>
 
       {message && <p role="status" className="mb-5 rounded-md border border-[#b7dec6] bg-[#f2faf5] px-4 py-3 text-sm text-[#277a50]">{message}</p>}
+      {error && !dialog && <p role="alert" className="mb-5 rounded-md border border-[#efb4b4] bg-[#fff5f5] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
 
       <section className="mb-5 grid gap-3 rounded-lg border border-[#dde5ed] bg-white p-4 md:grid-cols-[1fr_repeat(4,minmax(130px,180px))]">
         <label className="relative">
@@ -202,7 +221,19 @@ export function ExaminationDirectory({
                 <td className="px-4 py-3 font-mono text-xs text-[#627d98]">{exam.display_id}</td>
                 <td className="px-4 py-3 text-sm text-[#627d98]">{new Date(exam.created_at).toISOString().slice(0, 10)}</td>
                 <td className="px-4 py-3"><span className="rounded-full bg-[#edf2f7] px-2.5 py-1 text-xs font-semibold text-[#486581]">{statusNames[exam.status] ?? exam.status}</span></td>
-                <td className="px-4 py-3"><Link href={`/examinations/${exam.id}`} className="text-sm font-semibold text-[#102a43] hover:underline">Open</Link></td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Link href={`/examinations/${exam.id}`} className="text-sm font-semibold text-[#102a43] hover:underline">Open</Link>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => deleteExamination(exam)}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#9b2c2c] disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
             {filtered.length === 0 && <tr><td colSpan={8} className="h-36 text-center text-sm text-[#829ab1]">{examinations.length ? "No examinations match the selected filters." : "No examinations created yet."}</td></tr>}

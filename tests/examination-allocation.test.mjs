@@ -105,3 +105,10 @@ test("invigilation schedule RPC publishes complete atomic schedules", () => {
   assert.match(migration, /is_current = false/);
   assert.match(migration, /A teacher cannot supervise more than one position on the same day/);
 });
+
+test("examination API protects examinations with allocation or schedule records", () => {
+  const route = fs.readFileSync(new URL("../src/app/api/examinations/[id]/route.ts", import.meta.url), "utf8");
+  assert.match(route, /export async function DELETE/);
+  assert.match(route, /Historical records must be preserved/);
+  assert.match(route, /examination_invigilation_schedules/);
+});
