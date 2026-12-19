@@ -83,3 +83,10 @@ test("central academic year migration seeds the first year and protects transiti
   assert.match(sql, /coalesce\(session_label, ''\)/);
   assert.match(sql, /notify pgrst, 'reload schema'/i);
 });
+
+test("allocation RPC capacity validation does not correlate item outside the aggregate", () => {
+  const migration = fs.readFileSync(new URL("../supabase/migrations/011_fix_allocation_capacity_validation.sql", import.meta.url), "utf8");
+  assert.match(migration, /select \(item ->> 'room_id'\)::uuid as room_id, count\(\*\) as occupancy/);
+  assert.match(migration, /join public\.examination_rooms r on r\.id = counts\.room_id/);
+  assert.doesNotMatch(migration, /having count\(\*\) > \(\s*select r\.capacity[\s\S]*item/);
+});
