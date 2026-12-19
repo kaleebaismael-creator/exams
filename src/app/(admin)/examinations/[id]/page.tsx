@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AllocationWorkflow } from "@/components/allocation-workflow";
+import { InvigilationWorkflow } from "@/components/invigilation-workflow";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -91,6 +92,8 @@ export default async function ExaminationDetailsPage({
           ["Academic year", examination.year_record?.label ?? examination.academic_year],
           ["Term", examination.term_record?.name ?? examination.term],
           ["Examination type", examination.examination_type],
+          ["Duration", `${examination.duration_days ?? 1} examination day(s)`],
+          ["Start date", examination.start_date ? new Date(`${examination.start_date}T00:00:00`).toLocaleDateString() : "Not set"],
           ["Created", new Date(examination.created_at).toLocaleString()],
         ].map(([label, value]) => (
           <div key={label}>
@@ -101,6 +104,7 @@ export default async function ExaminationDetailsPage({
       </section>
 
       <AllocationWorkflow examinationId={id} eligible={eligible} />
+      <InvigilationWorkflow examinationId={id} />
 
       <section className="mt-6 rounded-lg border border-[#dde5ed] bg-white">
         <div className="border-b border-[#edf2f7] px-5 py-4">

@@ -20,6 +20,8 @@ export async function GET() {
       term,
       term_id,
       status,
+      duration_days,
+      start_date,
       created_at,
       year_record:academic_years(id,label,start_year),
       term_record:terms(id,name,term_number)
@@ -58,6 +60,8 @@ export async function POST(request: NextRequest) {
     p_term_id: parsed.data.termId,
     p_examination_type: parsed.data.examinationType,
     p_session_label: parsed.data.sessionLabel ?? null,
+    p_duration_days: parsed.data.durationDays,
+    p_start_date: parsed.data.startDate ?? null,
   });
   if (error) {
     const status = error.message.toLowerCase().includes("already exists") ? 409 : 400;

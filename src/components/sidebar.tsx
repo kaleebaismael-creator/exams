@@ -11,11 +11,13 @@ import {
   LayoutDashboard,
   Settings,
   Users,
+  UserRoundCog,
 } from "lucide-react";
 
 const items = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Students", href: "/students", icon: Users },
+  { label: "Teachers", href: "/teachers", icon: UserRoundCog },
   { label: "Examinations", href: "/examinations", icon: BookOpenCheck },
   { label: "Room Management", href: "/rooms", icon: ClipboardCheck },
   { label: "Allocations", href: "/allocations", icon: BarChart3 },

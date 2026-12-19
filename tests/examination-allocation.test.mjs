@@ -90,3 +90,18 @@ test("allocation RPC capacity validation does not correlate item outside the agg
   assert.match(migration, /join public\.examination_rooms r on r\.id = counts\.room_id/);
   assert.doesNotMatch(migration, /having count\(\*\) > \(\s*select r\.capacity[\s\S]*item/);
 });
+
+test("teacher and invigilation migration adds duration and room supervision requirements", () => {
+  const migration = fs.readFileSync(new URL("../supabase/migrations/012_teacher_and_invigilation_workflow.sql", import.meta.url), "utf8");
+  assert.match(migration, /required_invigilators/);
+  assert.match(migration, /duration_days/);
+  assert.match(migration, /create table if not exists public\.teachers/);
+  assert.match(migration, /examination_room_invigilators/);
+});
+
+test("invigilation schedule RPC publishes complete atomic schedules", () => {
+  const migration = fs.readFileSync(new URL("../supabase/migrations/013_invigilation_schedule_rpc.sql", import.meta.url), "utf8");
+  assert.match(migration, /create or replace function public\.create_invigilation_schedule/);
+  assert.match(migration, /is_current = false/);
+  assert.match(migration, /A teacher cannot supervise more than one position on the same day/);
+});

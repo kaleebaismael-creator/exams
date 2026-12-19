@@ -2,12 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { RoomManager } from "@/components/room-manager";
 
 export default async function RoomsPage() {
-  let rooms: { id: string; name: string; capacity: number; active: boolean }[] = [];
+  let rooms: { id: string; name: string; capacity: number; required_invigilators: number; active: boolean }[] = [];
   let loadError = "";
 
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("examination_rooms").select("id,name,capacity,active").order("name");
+    const { data } = await supabase.from("examination_rooms").select("id,name,capacity,required_invigilators,active").order("name");
     rooms = data ?? [];
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Could not load rooms.";

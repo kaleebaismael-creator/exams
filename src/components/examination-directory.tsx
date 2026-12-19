@@ -27,6 +27,8 @@ export interface ExaminationRecord {
   term: string;
   term_id: string;
   status: string;
+  duration_days: number;
+  start_date: string | null;
   created_at: string;
   year_record: { id: string; label: string; start_year: number } | null;
   term_record: { id: string; name: string; term_number: number } | null;
@@ -64,6 +66,8 @@ export function ExaminationDirectory({
   const [termId, setTermId] = useState("");
   const [examinationType, setExaminationType] = useState<"BOT" | "MID" | "END">("BOT");
   const [sessionLabel, setSessionLabel] = useState("");
+  const [durationDays, setDurationDays] = useState(1);
+  const [startDate, setStartDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -111,6 +115,8 @@ export function ExaminationDirectory({
         body: JSON.stringify({
           termId: selectedTerm.id,
           examinationType,
+          durationDays,
+          startDate: startDate || null,
           ...(sessionLabel.trim() ? { sessionLabel: sessionLabel.trim() } : {}),
         }),
       });
@@ -120,6 +126,8 @@ export function ExaminationDirectory({
       setDialog(false);
       setReview(false);
       setSessionLabel("");
+      setDurationDays(1);
+      setStartDate("");
       await reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create examination");
@@ -134,6 +142,8 @@ export function ExaminationDirectory({
     setError("");
     setTermId(activeAcademicYear.terms[0]?.id ?? "");
     setSessionLabel("");
+    setDurationDays(1);
+    setStartDate("");
   }
 
   return (
@@ -226,12 +236,19 @@ export function ExaminationDirectory({
                       <input value={sessionLabel} onChange={(event) => setSessionLabel(event.target.value)} maxLength={40} placeholder="e.g. Resit or Evening session" className="mt-2 h-10 w-full rounded-md border border-[#cbd5e1] px-3" />
                       <span className="mt-1 block text-xs font-normal text-[#829ab1]">Leave blank to prevent another examination of this type in the selected term.</span>
                     </label>
+                    <label className="text-sm font-semibold text-[#486581]">Number of examination days
+                      <input type="number" min="1" max="30" value={durationDays} onChange={(event) => setDurationDays(Math.max(1, Math.min(30, Number.parseInt(event.target.value, 10) || 1)))} className="mt-2 h-10 w-full rounded-md border border-[#cbd5e1] px-3" />
+                    </label>
+                    <label className="text-sm font-semibold text-[#486581]">Start date (optional)
+                      <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-2 h-10 w-full rounded-md border border-[#cbd5e1] px-3" />
+                    </label>
                   </div>
                 ) : (
                   <div className="mt-5 rounded-md border border-[#dde5ed] bg-[#f8fafc] p-4">
                     <p className="text-xs font-bold uppercase tracking-wider text-[#829ab1]">Generated name</p>
                     <p className="mt-2 text-lg font-bold text-[#102a43]">{examName}</p>
                     <p className="mt-3 text-sm text-[#627d98]">{selectedYear?.label} · {selectedTerm?.name} · {examinationType}</p>
+                    <p className="mt-2 text-sm text-[#627d98]">{durationDays} examination day(s){startDate ? ` · Starts ${startDate}` : ""}</p>
                     <p className="mt-3 text-sm font-semibold text-[#725a16]">This creates an examination only. No student allocation will be generated.</p>
                   </div>
                 )}

@@ -7,6 +7,7 @@ export interface RoomRecord {
   id: string;
   name: string;
   capacity: number;
+  required_invigilators: number;
   active: boolean;
 }
 
@@ -22,7 +23,11 @@ export function RoomManager({ initialRooms }: { initialRooms: RoomRecord[] }) {
       const supabase = createClient();
       const { error } = await supabase
         .from("examination_rooms")
-        .update({ capacity: room.capacity, active: room.active })
+        .update({
+          capacity: room.capacity,
+          required_invigilators: room.required_invigilators,
+          active: room.active,
+        })
         .eq("id", room.id);
       if (error) throw error;
       setMessage(`${room.name} saved successfully.`);
@@ -41,7 +46,11 @@ export function RoomManager({ initialRooms }: { initialRooms: RoomRecord[] }) {
       for (const room of rooms) {
         const { error } = await supabase
           .from("examination_rooms")
-          .update({ capacity: room.capacity, active: room.active })
+          .update({
+            capacity: room.capacity,
+            required_invigilators: room.required_invigilators,
+            active: room.active,
+          })
           .eq("id", room.id);
         if (error) throw error;
       }
@@ -75,6 +84,7 @@ export function RoomManager({ initialRooms }: { initialRooms: RoomRecord[] }) {
             <tr>
               <th className="px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#486581]">Room</th>
               <th className="px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#486581]">Capacity</th>
+              <th className="px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#486581]">Required teachers</th>
               <th className="px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#486581]">Status</th>
               <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-[#486581]">Action</th>
             </tr>
@@ -95,6 +105,21 @@ export function RoomManager({ initialRooms }: { initialRooms: RoomRecord[] }) {
                     min="0"
                     className="h-9 w-24 rounded-md border border-[#cbd5e1] px-3 text-sm"
                     aria-label={`Capacity for ${room.name}`}
+                  />
+                </td>
+                <td className="px-5 py-4">
+                  <input
+                    value={room.required_invigilators}
+                    onChange={(event) =>
+                      updateRoom(room.id, {
+                        required_invigilators: Math.max(1, Math.min(20, Number.parseInt(event.target.value, 10) || 1)),
+                      })
+                    }
+                    type="number"
+                    min="1"
+                    max="20"
+                    className="h-9 w-24 rounded-md border border-[#cbd5e1] px-3 text-sm"
+                    aria-label={`Required invigilators for ${room.name}`}
                   />
                 </td>
                 <td className="px-5 py-4">
